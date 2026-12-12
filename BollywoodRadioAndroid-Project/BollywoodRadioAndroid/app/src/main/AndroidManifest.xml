@@ -5,7 +5,7 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <application
         android:allowBackup="true"
-        android:label="Bollywood Radio"
+        android:label="Radio"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
