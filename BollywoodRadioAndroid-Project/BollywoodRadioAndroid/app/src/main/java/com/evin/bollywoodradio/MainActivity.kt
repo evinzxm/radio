@@ -1,0 +1,304 @@
+package com.evin.bollywoodradio
+
+import android.app.AlertDialog
+import android.content.ComponentName
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.*
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import org.json.JSONArray
+import org.json.JSONObject
+
+private data class Station(var name: String, var url: String, var favorite: Boolean = false)
+
+class MainActivity : android.app.Activity() {
+    private val bg = Color.rgb(14, 11, 23)
+    private val panel = Color.rgb(29, 23, 42)
+    private val purple = Color.rgb(168, 85, 247)
+    private val text = Color.WHITE
+    private val muted = Color.rgb(177, 164, 194)
+    private val stations = mutableListOf<Station>()
+    private var selected = -1
+    private var controller: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private lateinit var root: LinearLayout
+    private lateinit var stationList: LinearLayout
+    private lateinit var nowPlaying: TextView
+    private lateinit var status: TextView
+    private lateinit var search: EditText
+    private lateinit var playButton: Button
+    private var favoritesOnly = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        loadStations()
+        buildUi()
+        connectController()
+    }
+
+    private fun connectController() {
+        val token = SessionToken(this, ComponentName(this, RadioPlaybackService::class.java))
+        controllerFuture = MediaController.Builder(this, token).buildAsync()
+        controllerFuture?.addListener({
+            try {
+                controller = controllerFuture?.get()
+                controller?.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        status.text = if (isPlaying) "● LIVE • PLAYING" else "READY / PAUSED"
+                        playButton.text = if (isPlaying) "Ⅱ  PAUSE" else "▶  PLAY"
+                    }
+                })
+            } catch (_: Exception) { status.text = "PLAYER CONNECTION ERROR" }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun buildUi() {
+        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg) }
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(20), dp(22), dp(28)) }
+        scroll.addView(root)
+        setContentView(scroll)
+
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val brand = textView("♫  BOLLYWOOD RADIO", 23f, text, true)
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(textView("● ONLINE", 12f, Color.rgb(94, 230, 168), true))
+        root.addView(header)
+        root.addView(textView("Your personal music station", 13f, muted, false).apply { setPadding(0, dp(5), 0, dp(18)) })
+
+        val playerPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(18), dp(18), dp(18)); background = rounded(panel, 22)
+        }
+        playerPanel.addView(textView("NOW PLAYING", 12f, purple, true))
+        nowPlaying = textView("Select a radio station", 25f, text, true)
+        nowPlaying.setPadding(0, dp(9), 0, dp(5))
+        playerPanel.addView(nowPlaying)
+        status = textView("READY • SELECT A STATION", 12f, muted, false)
+        playerPanel.addView(status)
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(15), 0, dp(4)) }
+        val previous = actionButton("⏮ PREVIOUS") { changeStation(-1) }
+        playButton = actionButton("▶ PLAY") { togglePlayback() }
+        val stop = actionButton("■ STOP") { controller?.stop(); status.text = "STOPPED"; playButton.text = "▶  PLAY" }
+        val next = actionButton("NEXT ⏭") { changeStation(1) }
+        listOf(previous, playButton, stop, next).forEach { controls.addView(it, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) }) }
+        playerPanel.addView(controls)
+        root.addView(playerPanel)
+
+        val stationHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(24), 0, dp(10)) }
+        stationHeader.addView(textView("♫  YOUR RADIO STATIONS", 18f, text, true), LinearLayout.LayoutParams(0, -2, 1f))
+        stationHeader.addView(actionButton(if (favoritesOnly) "♥ ALL" else "♡ FAVOURITES") {
+            favoritesOnly = !favoritesOnly; renderStations()
+        })
+        root.addView(stationHeader)
+
+        search = EditText(this).apply {
+            hint = "Search stations..."; setSingleLine(true); textSize = 16f; setTextColor(text); setHintTextColor(muted)
+            background = rounded(panel, 12); setPadding(dp(14), dp(10), dp(14), dp(10))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderStations() }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+        }
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(50)))
+        stationList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(12), 0, 0) }
+        root.addView(stationList)
+
+        root.addView(textView("＋  ADD RADIO STATION", 18f, text, true).apply { setPadding(0, dp(24), 0, dp(10)) })
+        val add = actionButton("＋ ADD STATION") { showStationDialog(null) }
+        root.addView(add, LinearLayout.LayoutParams(-1, dp(54)))
+        root.addView(textView("Use the remote D-pad to move between controls. Press OK to activate.", 12f, muted, false).apply { setPadding(0, dp(18), 0, 0) })
+        renderStations()
+        root.post { playButton.requestFocus() }
+    }
+
+    private fun renderStations() {
+        if (!::stationList.isInitialized) return
+        stationList.removeAllViews()
+        val query = if (::search.isInitialized) search.text.toString().trim() else ""
+        val filtered = stations.indices.filter { i ->
+            val s = stations[i]
+            (s.name.contains(query, true) || s.url.contains(query, true)) && (!favoritesOnly || s.favorite)
+        }
+        if (filtered.isEmpty()) {
+            stationList.addView(textView("No stations found. Add a radio URL below.", 14f, muted, false).apply { setPadding(dp(12), dp(20), dp(12), dp(20)) })
+        }
+        filtered.forEach { index ->
+            val station = stations[index]
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(15), dp(13), dp(15), dp(13))
+                background = rounded(if (index == selected) Color.rgb(65, 38, 83) else panel, 15)
+                isFocusable = true; isFocusableInTouchMode = true
+                setOnFocusChangeListener { v, focused ->
+                    v.background = rounded(if (focused || index == selected) Color.rgb(75, 43, 99) else panel, 15)
+                    if (focused) v.scaleX = 1.015f else v.scaleX = 1f
+                    v.scaleY = if (focused) 1.015f else 1f
+                }
+                setOnClickListener { playStation(index) }
+            }
+            val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            titleRow.addView(textView(if (station.favorite) "♥  ${station.name}" else "♫  ${station.name}", 17f, text, true), LinearLayout.LayoutParams(0, -2, 1f))
+            titleRow.addView(actionButton("EDIT") { showStationDialog(index) })
+            titleRow.addView(actionButton("DELETE") { confirmDelete(index) })
+            card.addView(titleRow)
+            card.addView(textView(if (index == selected) "SELECTED  •  ${station.url}" else station.url, 11f, muted, false).apply { setPadding(0, dp(8), 0, 0); maxLines = 2 })
+            card.addView(actionButton(if (station.favorite) "♥ FAVOURITE" else "♡ ADD FAVOURITE") {
+                station.favorite = !station.favorite; saveStations(); renderStations()
+            }.apply { textSize = 11f }, LinearLayout.LayoutParams(-2, dp(40)).apply { topMargin = dp(8) })
+            stationList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        }
+    }
+
+    private fun playStation(index: Int) {
+        if (index !in stations.indices) return
+        selected = index
+        val s = stations[index]
+        nowPlaying.text = s.name
+        controller?.setMediaItem(MediaItem.Builder().setUri(s.url).setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).setArtist("Bollywood Radio").build()).build())
+        controller?.prepare()
+        controller?.play()
+        status.text = "CONNECTING • ${s.name}"
+        playButton.text = "Ⅱ  PAUSE"
+        renderStations()
+    }
+
+    private fun togglePlayback() {
+        val p = controller ?: return
+        if (p.isPlaying) { p.pause(); status.text = "PAUSED" }
+        else if (p.mediaItemCount > 0) p.play()
+        else if (selected in stations.indices) playStation(selected)
+        else if (stations.isNotEmpty()) playStation(0)
+    }
+
+    private fun changeStation(direction: Int) {
+        if (stations.isEmpty()) return
+        val next = if (selected < 0) 0 else (selected + direction + stations.size) % stations.size
+        playStation(next)
+    }
+
+    private fun showStationDialog(index: Int?) {
+        val editing = index != null
+        val old = if (editing) stations[index!!] else null
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        val name = EditText(this).apply { hint = "Station name"; setSingleLine(true); setText(old?.name ?: "") }
+        val url = EditText(this).apply { hint = "https://radio-stream-url"; setSingleLine(true); setText(old?.url ?: "") }
+        box.addView(name); box.addView(url)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (editing) "Edit radio station" else "Add radio station")
+            .setView(box)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton(if (editing) "SAVE CHANGES" else "ADD STATION", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val n = name.text.toString().trim()
+                val u = url.text.toString().trim()
+                if (n.isBlank() || !(u.startsWith("https://") || u.startsWith("http://"))) {
+                    Toast.makeText(this, "Enter a station name and valid HTTP/HTTPS URL", Toast.LENGTH_LONG).show(); return@setOnClickListener
+                }
+                val duplicate = stations.indices.any { it != index && stations[it].url == u }
+                if (duplicate) { Toast.makeText(this, "This stream URL already exists", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+                if (editing) {
+                    val editIndex = index ?: return@setOnClickListener
+                    val wasPlaying = selected == editIndex && controller?.isPlaying == true
+                    stations[editIndex].name = n
+                    stations[editIndex].url = u
+                    if (selected == editIndex) {
+                        nowPlaying.text = n
+                        if (wasPlaying) playStation(editIndex)
+                    }
+                } else {
+                    stations.add(Station(n, u)); selected = stations.lastIndex
+                }
+                saveStations(); renderStations(); dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun confirmDelete(index: Int) {
+        if (stations.size <= 1) { Toast.makeText(this, "Keep at least one station", Toast.LENGTH_SHORT).show(); return }
+        AlertDialog.Builder(this).setTitle("Delete station?").setMessage("Remove ${stations[index].name}?")
+            .setNegativeButton("CANCEL", null).setPositiveButton("DELETE") { _, _ ->
+                if (selected == index) { controller?.stop(); selected = -1; nowPlaying.text = "Select a radio station" }
+                stations.removeAt(index)
+                if (selected > index) selected--
+                saveStations(); renderStations()
+            }.show()
+    }
+
+    private fun loadStations() {
+        val prefs = getSharedPreferences("radio", Context.MODE_PRIVATE)
+        val raw = prefs.getString("stations", null)
+        if (raw != null) {
+            try {
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    stations.add(Station(o.optString("name"), o.optString("url"), o.optBoolean("favorite")))
+                }
+            } catch (_: Exception) { stations.clear() }
+        }
+        if (stations.isEmpty()) stations.add(Station("Bollywood Dance", "https://drive.uber.radio/uber-app/bollywooddance/icecast.audio"))
+        saveStations()
+    }
+
+    private fun saveStations() {
+        val arr = JSONArray()
+        stations.forEach { arr.put(JSONObject().put("name", it.name).put("url", it.url).put("favorite", it.favorite)) }
+        getSharedPreferences("radio", Context.MODE_PRIVATE).edit().putString("stations", arr.toString()).apply()
+    }
+
+    private fun actionButton(label: String, action: () -> Unit): Button = Button(this).apply {
+        text = label; textSize = 12f; isAllCaps = false; setTextColor(text)
+        background = rounded(Color.rgb(91, 48, 125), 12)
+        isFocusable = true; isFocusableInTouchMode = true
+        setOnFocusChangeListener { v, focused -> v.background = rounded(if (focused) Color.rgb(165, 85, 235) else Color.rgb(91, 48, 125), 12); v.scaleX = if (focused) 1.04f else 1f; v.scaleY = if (focused) 1.04f else 1f }
+        setOnClickListener { action() }
+    }
+
+    private fun textView(value: String, size: Float, color: Int, bold: Boolean): TextView = TextView(this).apply {
+        text = value; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun rounded(color: Int, radius: Int): GradientDrawable = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), Color.rgb(75, 59, 91))
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { togglePlayback(); return true }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> { controller?.play(); return true }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> { controller?.pause(); return true }
+            KeyEvent.KEYCODE_MEDIA_STOP -> { controller?.stop(); status.text = "STOPPED"; return true }
+            KeyEvent.KEYCODE_MEDIA_NEXT -> { changeStation(1); return true }
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { changeStation(-1); return true }
+            KeyEvent.KEYCODE_BACK -> { if (search.hasFocus()) { search.clearFocus(); return true } }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onDestroy() {
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controller = null
+        super.onDestroy()
+    }
+}
