@@ -1,4 +1,4 @@
-# Bollywood Radio Android App
+# Radio Android App
 
 Native Android app for Android phones and Android TV / Google TV.
 
