@@ -114,7 +114,7 @@ class MainActivity : android.app.Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val brand = textView("♫  BOLLYWOOD RADIO", 23f, text, true)
+        val brand = textView("♫  RADIO", 23f, text, true)
 
         header.addView(
             brand,
@@ -464,7 +464,7 @@ class MainActivity : android.app.Activity() {
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(s.name)
-                        .setArtist("Bollywood Radio")
+                        .setArtist("Radio")
                         .build()
                 )
                 .build()
