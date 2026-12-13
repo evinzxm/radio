@@ -117,14 +117,28 @@ class MainActivity : android.app.Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val brand = textView("♫  RADIO", 27f, text, true).apply {
-            letterSpacing = 0.08f
+        val brandMark = textView("♫", 23f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            background = gradientRounded(
+                intArrayOf(Color.rgb(190, 105, 255), Color.rgb(102, 48, 160)),
+                17
+            )
+            setPadding(dp(12), dp(9), dp(12), dp(9))
         }
+        header.addView(brandMark)
 
-        header.addView(
-            brand,
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
+        val brandInfo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), 0, 0, 0)
+        }
+        brandInfo.addView(textView("RADIO", 24f, text, true).apply {
+            letterSpacing = 0.10f
+        })
+        brandInfo.addView(textView("INTERNET MUSIC  •  LIVE STREAMS", 9f, muted, true).apply {
+            letterSpacing = 0.08f
+            setPadding(0, dp(2), 0, 0)
+        })
+        header.addView(brandInfo, LinearLayout.LayoutParams(0, -2, 1f))
 
         header.addView(
             textView("✦  YOUR SOUND", 11f, Color.rgb(213, 180, 255), true).apply {
@@ -136,20 +150,20 @@ class MainActivity : android.app.Activity() {
         root.addView(header)
 
         root.addView(
-            textView("A little world of music, wherever you are.", 13f, muted, false)
+            textView("Your stations. Your soundtrack. Anywhere.", 13f, muted, false)
                 .apply {
-                    setPadding(0, dp(5), 0, dp(18))
+                    setPadding(0, dp(7), 0, dp(20))
                 }
         )
 
         val playerPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(20), dp(20), dp(20), dp(19))
             background = gradientRounded(
-                intArrayOf(Color.rgb(92, 45, 128), Color.rgb(42, 27, 62), Color.rgb(28, 22, 40)),
-                24
+                intArrayOf(Color.rgb(105, 48, 150), Color.rgb(48, 30, 70), Color.rgb(23, 19, 34)),
+                26
             )
-            elevation = dp(8).toFloat()
+            elevation = dp(10).toFloat()
         }
 
         playerPanel.addView(
@@ -176,6 +190,9 @@ class MainActivity : android.app.Activity() {
             false
         )
 
+        status.background = rounded(Color.rgb(43, 31, 57), 30)
+        status.setPadding(dp(10), dp(7), dp(10), dp(7))
+        status.setTextColor(Color.rgb(221, 195, 246))
         playerPanel.addView(status)
 
         val controls = LinearLayout(this).apply {
@@ -222,7 +239,7 @@ class MainActivity : android.app.Activity() {
         }
 
         stationHeader.addView(
-            textView("YOUR COLLECTION", 17f, text, true).apply {
+            textView("YOUR STATIONS", 17f, text, true).apply {
                 letterSpacing = 0.08f
             },
             LinearLayout.LayoutParams(0, -2, 1f)
@@ -240,7 +257,7 @@ class MainActivity : android.app.Activity() {
         root.addView(stationHeader)
 
         search = EditText(this).apply {
-            hint = "Search stations..."
+            hint = "Search your stations..."
             setSingleLine(true)
             textSize = 16f
 
@@ -248,7 +265,7 @@ class MainActivity : android.app.Activity() {
             setTextColor(this@MainActivity.text)
             setHintTextColor(muted)
 
-            background = rounded(Color.rgb(35, 27, 48), 15)
+            background = rounded(Color.rgb(27, 23, 39), 17)
             setPadding(dp(16), dp(10), dp(16), dp(10))
             letterSpacing = 0.02f
 
@@ -360,25 +377,21 @@ class MainActivity : android.app.Activity() {
 
                 setPadding(dp(15), dp(13), dp(15), dp(13))
 
-                background = rounded(
-                    if (index == selected)
-                        Color.rgb(65, 38, 83)
-                    else
-                        panel,
-                    15
-                )
+                background = if (index == selected) {
+                    gradientRounded(intArrayOf(Color.rgb(72, 43, 96), Color.rgb(42, 29, 57)), 19)
+                } else {
+                    rounded(Color.rgb(25, 21, 36), 19)
+                }
 
                 isFocusable = true
                 isFocusableInTouchMode = true
 
                 setOnFocusChangeListener { v, focused ->
-                    v.background = rounded(
-                        if (focused || index == selected)
-                            Color.rgb(75, 43, 99)
-                        else
-                            panel,
-                        15
-                    )
+                    v.background = if (focused || index == selected) {
+                        gradientRounded(intArrayOf(Color.rgb(91, 52, 119), Color.rgb(43, 29, 59)), 19)
+                    } else {
+                        rounded(Color.rgb(25, 21, 36), 19)
+                    }
 
                     if (focused) v.scaleX = 1.015f
                     else v.scaleX = 1f
@@ -734,8 +747,8 @@ class MainActivity : android.app.Activity() {
         setTextColor(this@MainActivity.text)
 
         background = gradientRounded(
-            intArrayOf(Color.rgb(133, 67, 180), Color.rgb(83, 43, 119)),
-            13
+            intArrayOf(Color.rgb(157, 78, 211), Color.rgb(91, 43, 139)),
+            15
         )
         elevation = dp(3).toFloat()
         letterSpacing = 0.02f
@@ -746,10 +759,10 @@ class MainActivity : android.app.Activity() {
         setOnFocusChangeListener { v, focused ->
             v.background = rounded(
                 if (focused)
-                    Color.rgb(165, 85, 235)
+                    Color.rgb(184, 112, 255)
                 else
-                    Color.rgb(91, 48, 125),
-                13
+                    Color.rgb(104, 52, 153),
+                15
             )
             v.elevation = dp(if (focused) 8 else 3).toFloat()
 
