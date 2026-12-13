@@ -552,7 +552,7 @@ class MainActivity : android.app.Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
 
-                setPadding(dp(15), dp(13), dp(15), dp(13))
+                setPadding(dp(if (isTvLayout()) 22 else 15), dp(if (isTvLayout()) 19 else 13), dp(if (isTvLayout()) 22 else 15), dp(if (isTvLayout()) 19 else 13))
 
                 background = if (index == selected) {
                     gradientRounded(intArrayOf(Color.rgb(72, 43, 96), Color.rgb(42, 29, 57)), 19)
@@ -592,7 +592,7 @@ class MainActivity : android.app.Activity() {
                         "♥  ${station.name}"
                     else
                         "♫  ${station.name}",
-                    17f,
+                    if (isTvLayout()) 22f else 17f,
                     text,
                     true
                 ),
@@ -619,11 +619,11 @@ class MainActivity : android.app.Activity() {
                         "SELECTED  •  ${station.url}"
                     else
                         station.url,
-                    11f,
+                    if (isTvLayout()) 14f else 11f,
                     muted,
                     false
                 ).apply {
-                    setPadding(0, dp(8), 0, 0)
+                    setPadding(0, dp(10), 0, 0)
                     maxLines = 2
                 }
             )
@@ -639,9 +639,9 @@ class MainActivity : android.app.Activity() {
                     saveStations()
                     renderStations()
                 }.apply {
-                    textSize = 11f
+                    textSize = if (isTvLayout()) 15f else 11f
                 },
-                LinearLayout.LayoutParams(-2, dp(40))
+                LinearLayout.LayoutParams(-2, dp(if (isTvLayout()) 54 else 40))
                     .apply {
                         topMargin = dp(8)
                     }
@@ -917,7 +917,9 @@ class MainActivity : android.app.Activity() {
     ): Button = Button(this).apply {
 
         text = label
-        textSize = 12f
+        textSize = if (isTvLayout()) 16f else 12f
+        minHeight = dp(if (isTvLayout()) 56 else 48)
+        minimumHeight = dp(if (isTvLayout()) 56 else 48)
         isAllCaps = false
 
         // FIX: Explicitly reference the activity's text colour.
@@ -988,6 +990,10 @@ class MainActivity : android.app.Activity() {
         cornerRadius = dp(radius).toFloat()
         setStroke(dp(1), Color.rgb(112, 76, 139))
     }
+
+    private fun isTvLayout(): Boolean =
+        packageManager.hasSystemFeature("android.software.leanback") ||
+            resources.configuration.smallestScreenWidthDp >= 900
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
