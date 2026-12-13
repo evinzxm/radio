@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/radio-premium-ui
   workflow_dispatch:
 
 permissions:
