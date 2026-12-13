@@ -240,7 +240,7 @@ class MainActivity : android.app.Activity() {
         search = EditText(this).apply {
             hint = "Search stations..."
             setSingleLine(true)
-            textSize = 20f
+            textSize = 20f * tvScale()
             setTextColor(this@MainActivity.text)
             setHintTextColor(muted)
             background = rounded(Color.rgb(27, 23, 39), 17)
