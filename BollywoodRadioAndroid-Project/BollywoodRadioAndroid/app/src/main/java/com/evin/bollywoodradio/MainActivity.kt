@@ -2,6 +2,9 @@
 package com.evin.bollywoodradio
 
 import android.app.AlertDialog
+import android.animation.ValueAnimator
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
@@ -50,6 +53,7 @@ class MainActivity : android.app.Activity() {
     private lateinit var status: TextView
     private lateinit var search: EditText
     private lateinit var playButton: Button
+    private var tvVisualizer: TvAudioVisualizer? = null
 
     private var favoritesOnly = false
 
@@ -85,6 +89,7 @@ class MainActivity : android.app.Activity() {
                         playButton.text =
                             if (isPlaying) "Ⅱ  PAUSE"
                             else "▶  PLAY"
+                        tvVisualizer?.setPlaying(isPlaying)
                     }
                 })
 
@@ -187,6 +192,14 @@ class MainActivity : android.app.Activity() {
         }
         playerPanel.addView(status)
 
+        // Decorative native equalizer; Media3 remains responsible for all audio playback.
+        tvVisualizer = TvAudioVisualizer().apply {
+            contentDescription = "Audio activity animation"
+        }
+        playerPanel.addView(tvVisualizer, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(18)
+        })
+
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(28), 0, 0)
@@ -214,6 +227,10 @@ class MainActivity : android.app.Activity() {
         })
         playerPanel.addView(controls)
         left.addView(playerPanel)
+        playerPanel.alpha = 0f
+        playerPanel.translationY = dp(18).toFloat()
+        playerPanel.animate().alpha(1f).translationY(0f).setDuration(520)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
 
         left.addView(textView("QUICK GUIDE", 14f, Color.rgb(214, 180, 245), true).apply {
             letterSpacing = 0.12f
@@ -564,16 +581,14 @@ class MainActivity : android.app.Activity() {
                 isFocusableInTouchMode = true
 
                 setOnFocusChangeListener { v, focused ->
+                    v.animate().scaleX(if (focused) 1.035f else 1f)
+                        .scaleY(if (focused) 1.035f else 1f).setDuration(150).start()
                     v.background = if (focused || index == selected) {
                         gradientRounded(intArrayOf(Color.rgb(91, 52, 119), Color.rgb(43, 29, 59)), 19)
                     } else {
                         rounded(Color.rgb(25, 21, 36), 19)
                     }
 
-                    if (focused) v.scaleX = 1.015f
-                    else v.scaleX = 1f
-
-                    v.scaleY = if (focused) 1.015f else 1f
                 }
 
                 setOnClickListener {
@@ -654,6 +669,11 @@ class MainActivity : android.app.Activity() {
                         bottomMargin = dp(10)
                     }
             )
+            card.alpha = 0f
+            card.translationY = dp(10).toFloat()
+            card.animate().alpha(1f).translationY(0f).setDuration(260)
+                .setStartDelay(stationList.childCount.coerceAtMost(6) * 35L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
     }
 
@@ -944,9 +964,9 @@ class MainActivity : android.app.Activity() {
                     if (focused) Color.rgb(244, 220, 255) else Color.rgb(112, 76, 139)
                 )
             }
+            v.animate().scaleX(if (focused) 1.055f else 1f)
+                .scaleY(if (focused) 1.055f else 1f).setDuration(150).start()
             v.elevation = dp(if (focused) 12 else 3).toFloat()
-            v.scaleX = if (focused) 1.055f else 1f
-            v.scaleY = if (focused) 1.055f else 1f
         }
 
         setOnClickListener {
@@ -995,6 +1015,42 @@ class MainActivity : android.app.Activity() {
     ).apply {
         cornerRadius = dp(radius).toFloat()
         setStroke(dp(1), Color.rgb(112, 76, 139))
+    }
+
+    /** Animated decoration only: does not inspect or control the audio stream. */
+    private inner class TvAudioVisualizer : View(this@MainActivity) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val levels = floatArrayOf(.24f, .42f, .68f, .38f, .82f, .55f, .31f, .72f, .46f, .9f, .4f, .62f, .28f, .76f, .48f, .34f, .66f, .43f, .8f, .3f)
+        private var playing = false
+        private var phase = 0f
+        private var animator: ValueAnimator? = null
+        init { paint.color = Color.rgb(218, 174, 255); paint.strokeWidth = dp(5).toFloat(); paint.strokeCap = Paint.Cap.ROUND }
+        fun setPlaying(value: Boolean) {
+            if (playing == value) return
+            playing = value
+            animator?.cancel()
+            if (value) {
+                animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 900; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
+                    addUpdateListener { phase = it.animatedValue as Float; invalidate() }
+                    start()
+                }
+            } else { phase = 0f; invalidate() }
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val gap = dp(8).toFloat()
+            val barWidth = (width - paddingLeft - paddingRight - gap * (levels.size - 1)) / levels.size
+            val centerY = height / 2f
+            for (i in levels.indices) {
+                val wave = if (playing) .22f + .78f * kotlin.math.abs(kotlin.math.sin(phase * 5.5f + i * .72f)) else .16f
+                val barHeight = (height * .78f * levels[i] * wave).coerceAtLeast(dp(4).toFloat())
+                val x = paddingLeft + i * (barWidth + gap) + barWidth / 2f
+                paint.alpha = if (playing) 235 else 105
+                canvas.drawLine(x, centerY - barHeight / 2f, x, centerY + barHeight / 2f, paint)
+            }
+        }
+        override fun onDetachedFromWindow() { animator?.cancel(); animator = null; super.onDetachedFromWindow() }
     }
 
     private fun isTvLayout(): Boolean =
