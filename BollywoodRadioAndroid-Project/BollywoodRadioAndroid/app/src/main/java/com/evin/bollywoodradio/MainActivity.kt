@@ -30,7 +30,8 @@ import org.json.JSONObject
 private data class Station(
     var name: String,
     var url: String,
-    var favorite: Boolean = false
+    var favorite: Boolean = false,
+    var artworkUrl: String = ""
 )
 
 class MainActivity : android.app.Activity() {
@@ -111,179 +112,157 @@ class MainActivity : android.app.Activity() {
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
         val screen = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(42), dp(30), dp(42), dp(30))
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(54), dp(30), dp(54), dp(28))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(34, 18, 52), Color.rgb(14, 11, 23), Color.rgb(8, 7, 14))
+                intArrayOf(Color.rgb(25, 12, 39), Color.rgb(10, 9, 17), Color.rgb(5, 5, 10))
             )
         }
         root = screen
-
-        val leftScroll = ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
-            setPadding(0, 0, dp(24), dp(12))
-        }
-        val left = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        leftScroll.addView(left)
-        screen.addView(leftScroll, LinearLayout.LayoutParams(0, -1, 0.43f))
-
-        val rightScroll = ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
-            setPadding(dp(20), 0, 0, dp(12))
-        }
-        val right = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        rightScroll.addView(right)
-        screen.addView(rightScroll, LinearLayout.LayoutParams(0, -1, 0.57f))
         setContentView(screen)
 
-        val brandRow = LinearLayout(this).apply {
+        val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val mark = textView("♫", 34f, Color.WHITE, true).apply {
+        val brandTile = textView("♫", 32f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
-            background = gradientRounded(
-                intArrayOf(Color.rgb(196, 116, 255), Color.rgb(94, 42, 153)), 22
-            )
-            setPadding(dp(17), dp(13), dp(17), dp(13))
+            background = gradientRounded(intArrayOf(Color.rgb(235, 183, 95), Color.rgb(133, 73, 176)), 18)
+            setPadding(dp(17), dp(12), dp(17), dp(12))
         }
-        brandRow.addView(mark)
+        top.addView(brandTile)
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), 0, 0, 0)
         }
-        brand.addView(textView("RADIO", 31f, text, true).apply { letterSpacing = 0.12f })
-        brand.addView(textView("INTERNET MUSIC  •  LIVE STREAMS", 12f, muted, true).apply {
-            letterSpacing = 0.08f
+        brand.addView(textView("BOLLYWOOD RADIO", 27f, text, true).apply { letterSpacing = .10f })
+        brand.addView(textView("YOUR MUSIC. YOUR MOMENT.", 11f, Color.rgb(203, 181, 216), true).apply {
+            letterSpacing = .18f
             setPadding(0, dp(4), 0, 0)
         })
-        brandRow.addView(brand)
-        left.addView(brandRow)
-        left.addView(textView("Your stations. Your soundtrack. Anywhere.", 17f, muted, false).apply {
-            setPadding(0, dp(18), 0, dp(28))
+        top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(textView("CINEMATIC SOUND • LIVE", 13f, Color.rgb(237, 202, 151), true).apply {
+            background = rounded(Color.rgb(40, 27, 48), 24)
+            setPadding(dp(17), dp(11), dp(17), dp(11))
+        })
+        screen.addView(top)
+
+        screen.addView(textView("A world of Bollywood, playing your way.", 17f, muted, false).apply {
+            setPadding(0, dp(12), 0, dp(22))
         })
 
-        val playerPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(28), dp(28), dp(28), dp(26))
-            background = gradientRounded(
-                intArrayOf(Color.rgb(117, 54, 165), Color.rgb(54, 32, 77), Color.rgb(25, 19, 37)), 30
-            )
-            elevation = dp(12).toFloat()
-        }
-        playerPanel.addView(textView("♫   NOW PLAYING", 15f, Color.rgb(230, 202, 255), true).apply {
-            letterSpacing = 0.12f
-        })
-        nowPlaying = textView("Choose your vibe", 34f, text, true).apply {
-            maxLines = 2
-            setPadding(0, dp(22), 0, dp(12))
-        }
-        playerPanel.addView(nowPlaying)
-        status = textView("●  READY WHEN YOU ARE", 14f, Color.rgb(225, 202, 246), true).apply {
-            background = rounded(Color.rgb(45, 31, 59), 30)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }
-        playerPanel.addView(status)
-
-        // Decorative native equalizer; Media3 remains responsible for all audio playback.
-        tvVisualizer = TvAudioVisualizer().apply {
-            contentDescription = "Audio activity animation"
-        }
-        playerPanel.addView(tvVisualizer, LinearLayout.LayoutParams(-1, dp(48)).apply {
-            topMargin = dp(18)
-        })
-
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(28), 0, 0)
-        }
-        val mainControls = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
         }
-        val previous = actionButton("⏮  PREVIOUS") { changeStation(-1) }
+        screen.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val leftScroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
+        val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, dp(24), dp(12)) }
+        leftScroll.addView(left)
+        content.addView(leftScroll, LinearLayout.LayoutParams(0, -1, .46f))
+
+        val rightScroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; setPadding(dp(18), 0, 0, dp(12)) }
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        rightScroll.addView(right)
+        content.addView(rightScroll, LinearLayout.LayoutParams(0, -1, .54f))
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(30), dp(26), dp(30), dp(26))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(91, 43, 117), Color.rgb(48, 27, 62), Color.rgb(25, 19, 34))
+            ).apply { cornerRadius = dp(28).toFloat(); setStroke(dp(1), Color.rgb(143, 93, 159)) }
+            elevation = dp(14).toFloat()
+        }
+        hero.addView(textView("✦  THE SOUNDTRACK STARTS HERE", 13f, Color.rgb(244, 211, 157), true).apply {
+            letterSpacing = .12f
+        })
+        val artwork = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(227, 171, 104), Color.rgb(130, 70, 157), Color.rgb(40, 23, 57))
+            ).apply { cornerRadius = dp(22).toFloat() }
+        }
+        val artworkGlyph = textView("♫", 76f, Color.WHITE, true).apply { gravity = Gravity.CENTER; alpha = .96f }
+        artwork.addView(artworkGlyph, FrameLayout.LayoutParams(-1, -1))
+        hero.addView(artwork, LinearLayout.LayoutParams(-1, dp(170)).apply { topMargin = dp(20) })
+        nowPlaying = textView("Choose your vibe", 30f, text, true).apply {
+            maxLines = 2
+            setPadding(0, dp(20), 0, dp(8))
+        }
+        hero.addView(nowPlaying)
+        status = textView("●  READY WHEN YOU ARE", 13f, Color.rgb(235, 209, 244), true).apply {
+            background = rounded(Color.rgb(43, 29, 53), 24)
+            setPadding(dp(13), dp(9), dp(13), dp(9))
+        }
+        hero.addView(status)
+        tvVisualizer = TvAudioVisualizer().apply { contentDescription = "Decorative audio activity animation" }
+        hero.addView(tvVisualizer, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(15) })
+
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0) }
+        val previous = actionButton("⏮") { changeStation(-1) }
         playButton = actionButton("▶  PLAY") { togglePlayback() }
-        val next = actionButton("NEXT  ⏭") { changeStation(1) }
-        listOf(previous, playButton, next).forEach { b ->
-            mainControls.addView(b, LinearLayout.LayoutParams(0, dp(66), 1f).apply {
-                marginEnd = dp(9)
-            })
+        val next = actionButton("⏭") { changeStation(1) }
+        listOf(previous, playButton, next).forEachIndexed { i, button ->
+            controls.addView(button, LinearLayout.LayoutParams(0, dp(62), if (i == 1) 1.5f else .8f).apply { marginEnd = dp(8) })
         }
-        controls.addView(mainControls)
-        val stop = actionButton("■  STOP") {
+        hero.addView(controls)
+        hero.addView(actionButton("■  STOP PLAYBACK") {
             controller?.stop()
             status.text = "STOPPED"
             playButton.text = "▶  PLAY"
-        }
-        controls.addView(stop, LinearLayout.LayoutParams(-1, dp(58)).apply {
-            topMargin = dp(12)
-        })
-        playerPanel.addView(controls)
-        left.addView(playerPanel)
-        playerPanel.alpha = 0f
-        playerPanel.translationY = dp(18).toFloat()
-        playerPanel.animate().alpha(1f).translationY(0f).setDuration(520)
+            tvVisualizer?.setPlaying(false)
+        }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
+        left.addView(hero)
+        hero.alpha = 0f
+        hero.translationY = dp(18).toFloat()
+        hero.animate().alpha(1f).translationY(0f).setDuration(550)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
 
-        left.addView(textView("QUICK GUIDE", 14f, Color.rgb(214, 180, 245), true).apply {
-            letterSpacing = 0.12f
-            setPadding(0, dp(28), 0, dp(10))
+        left.addView(textView("MADE FOR THE BIG SCREEN", 13f, Color.rgb(237, 202, 151), true).apply {
+            letterSpacing = .14f
+            setPadding(0, dp(24), 0, dp(9))
         })
-        left.addView(textView("Use the remote to browse stations. Press OK to play, and use the player controls to switch or stop streams.", 15f, muted, false).apply {
-            setPadding(0, 0, dp(16), dp(12))
+        left.addView(textView("Explore your saved stations, keep your favourites close, and add any compatible HTTP or HTTPS radio stream.", 15f, muted, false).apply {
+            setLineSpacing(dp(5).toFloat(), 1f)
         })
 
-        val stationHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), 0, dp(18))
-        }
-        stationHeader.addView(textView("YOUR STATIONS", 23f, text, true).apply {
-            letterSpacing = 0.08f
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        stationHeader.addView(actionButton(if (favoritesOnly) "♥  SHOW ALL" else "♡  FAVOURITES") {
+        val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        section.addView(textView("YOUR STATIONS", 23f, text, true).apply { letterSpacing = .06f },
+            LinearLayout.LayoutParams(0, -2, 1f))
+        section.addView(actionButton(if (favoritesOnly) "♥  SHOW ALL" else "♡  FAVOURITES") {
             favoritesOnly = !favoritesOnly
             renderStations()
-        }, LinearLayout.LayoutParams(-2, dp(58)))
-        right.addView(stationHeader)
-
+        }, LinearLayout.LayoutParams(-2, dp(56)))
+        right.addView(section)
         search = EditText(this).apply {
-            hint = "Search stations..."
+            hint = "⌕  Search stations..."
             setSingleLine(true)
-            textSize = 20f * tvScale()
+            textSize = 19f * tvScale()
             setTextColor(this@MainActivity.text)
             setHintTextColor(muted)
-            background = rounded(Color.rgb(27, 23, 39), 17)
+            background = rounded(Color.rgb(25, 20, 34), 18)
             setPadding(dp(20), dp(12), dp(20), dp(12))
             isFocusable = true
             isFocusableInTouchMode = true
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    renderStations()
-                }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderStations() }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
         }
-        right.addView(search, LinearLayout.LayoutParams(-1, dp(64)))
-        stationList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(18), 0, 0)
-        }
+        right.addView(search, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(14) })
+        stationList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(14), 0, 0) }
         right.addView(stationList)
-        right.addView(textView("MANAGE YOUR COLLECTION", 14f, Color.rgb(214, 180, 245), true).apply {
-            letterSpacing = 0.1f
-            setPadding(0, dp(24), 0, dp(12))
+        right.addView(textView("BUILD YOUR COLLECTION", 13f, Color.rgb(237, 202, 151), true).apply {
+            letterSpacing = .14f
+            setPadding(0, dp(22), 0, dp(10))
         })
-        val add = actionButton("＋  ADD RADIO STATION") { showStationDialog(null) }
-        right.addView(add, LinearLayout.LayoutParams(-1, dp(66)))
+        right.addView(actionButton("＋  ADD RADIO STATION") { showStationDialog(null) },
+            LinearLayout.LayoutParams(-1, dp(62)))
         renderStations()
         left.post { playButton.requestFocus() }
     }
@@ -534,146 +513,72 @@ class MainActivity : android.app.Activity() {
 
     private fun renderStations() {
         if (!::stationList.isInitialized) return
-
         stationList.removeAllViews()
-
-        val query =
-            if (::search.isInitialized) search.text.toString().trim()
-            else ""
-
+        val query = if (::search.isInitialized) search.text.toString().trim() else ""
         val filtered = stations.indices.filter { i ->
-            val s = stations[i]
-
-            (s.name.contains(query, true) ||
-                s.url.contains(query, true)) &&
-                (!favoritesOnly || s.favorite)
+            val station = stations[i]
+            (station.name.contains(query, true) || station.url.contains(query, true)) &&
+                (!favoritesOnly || station.favorite)
         }
-
         if (filtered.isEmpty()) {
-            stationList.addView(
-                textView(
-                    "No stations found. Add a radio URL below.",
-                    14f,
-                    muted,
-                    false
-                ).apply {
-                    setPadding(dp(12), dp(20), dp(12), dp(20))
-                }
-            )
+            stationList.addView(textView(
+                if (query.isNotEmpty()) "No matching stations. Try another search." else "Your collection is empty. Add a radio stream to get started.",
+                15f, muted, false
+            ).apply { setPadding(dp(14), dp(24), dp(14), dp(24)) })
         }
-
         filtered.forEach { index ->
-
             val station = stations[index]
-
             val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-
-                setPadding(dp(if (isTvLayout()) 22 else 15), dp(if (isTvLayout()) 19 else 13), dp(if (isTvLayout()) 22 else 15), dp(if (isTvLayout()) 19 else 13))
-
-                background = if (index == selected) {
-                    gradientRounded(intArrayOf(Color.rgb(72, 43, 96), Color.rgb(42, 29, 57)), 19)
-                } else {
-                    rounded(Color.rgb(25, 21, 36), 19)
-                }
-
-                isFocusable = true
-                isFocusableInTouchMode = true
-
-                setOnFocusChangeListener { v, focused ->
-                    v.animate().scaleX(if (focused) 1.035f else 1f)
-                        .scaleY(if (focused) 1.035f else 1f).setDuration(150).start()
-                    v.background = if (focused || index == selected) {
-                        gradientRounded(intArrayOf(Color.rgb(91, 52, 119), Color.rgb(43, 29, 59)), 19)
-                    } else {
-                        rounded(Color.rgb(25, 21, 36), 19)
-                    }
-
-                }
-
-                setOnClickListener {
-                    playStation(index)
-                }
-            }
-
-            val titleRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(if (isTvLayout()) 18 else 14), dp(if (isTvLayout()) 16 else 12),
+                    dp(if (isTvLayout()) 18 else 14), dp(if (isTvLayout()) 16 else 12))
+                background = if (index == selected)
+                    gradientRounded(intArrayOf(Color.rgb(75, 43, 91), Color.rgb(39, 27, 49)), 20)
+                else rounded(Color.rgb(22, 19, 31), 20)
+                isFocusable = true
+                isFocusableInTouchMode = true
+                setOnFocusChangeListener { v, focused ->
+                    v.animate().scaleX(if (focused) 1.025f else 1f).scaleY(if (focused) 1.025f else 1f)
+                        .setDuration(160).start()
+                    v.background = if (focused || index == selected)
+                        gradientRounded(intArrayOf(Color.rgb(91, 55, 109), Color.rgb(40, 27, 50)), 20)
+                    else rounded(Color.rgb(22, 19, 31), 20)
+                }
+                setOnClickListener { playStation(index) }
             }
-
-            titleRow.addView(
-                textView(
-                    if (station.favorite)
-                        "♥  ${station.name}"
-                    else
-                        "♫  ${station.name}",
-                    if (isTvLayout()) 22f else 17f,
-                    text,
-                    true
-                ),
-                LinearLayout.LayoutParams(0, -2, 1f)
-            )
-
-            titleRow.addView(
-                actionButton("EDIT") {
-                    showStationDialog(index)
+            val art = textView(if (station.favorite) "♥" else "♫",
+                if (isTvLayout()) 28f else 22f, Color.WHITE, true).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.rgb(190, 129, 91), Color.rgb(111, 62, 139))).apply {
+                    cornerRadius = dp(15).toFloat()
                 }
-            )
-
-            titleRow.addView(
-                actionButton("DELETE") {
-                    confirmDelete(index)
-                }
-            )
-
-            card.addView(titleRow)
-
-            card.addView(
-                textView(
-                    if (index == selected)
-                        "SELECTED  •  ${station.url}"
-                    else
-                        station.url,
-                    if (isTvLayout()) 14f else 11f,
-                    muted,
-                    false
-                ).apply {
-                    setPadding(0, dp(10), 0, 0)
-                    maxLines = 2
-                }
-            )
-
-            card.addView(
-                actionButton(
-                    if (station.favorite)
-                        "♥ FAVOURITE"
-                    else
-                        "♡ ADD FAVOURITE"
-                ) {
-                    station.favorite = !station.favorite
-                    saveStations()
-                    renderStations()
-                }.apply {
-                    textSize = if (isTvLayout()) 15f else 11f
-                },
-                LinearLayout.LayoutParams(-2, dp(if (isTvLayout()) 54 else 40))
-                    .apply {
-                        topMargin = dp(8)
-                    }
-            )
-
-            stationList.addView(
-                card,
-                LinearLayout.LayoutParams(-1, -2)
-                    .apply {
-                        bottomMargin = dp(10)
-                    }
-            )
+            }
+            card.addView(art, LinearLayout.LayoutParams(dp(if (isTvLayout()) 66 else 52), dp(if (isTvLayout()) 66 else 52)))
+            val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(15), 0, dp(8), 0) }
+            details.addView(textView(station.name, if (isTvLayout()) 20f else 16f, text, true).apply { maxLines = 1 })
+            details.addView(textView(if (index == selected) "SELECTED • " + station.url else station.url,
+                if (isTvLayout()) 12f else 10f, muted, false).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(5), 0, 0)
+            })
+            card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+            actions.addView(actionButton(if (station.favorite) "♥" else "♡") {
+                station.favorite = !station.favorite
+                saveStations()
+                renderStations()
+            }, LinearLayout.LayoutParams(dp(if (isTvLayout()) 64 else 52), dp(if (isTvLayout()) 46 else 40)))
+            actions.addView(actionButton("EDIT") { showStationDialog(index) },
+                LinearLayout.LayoutParams(dp(if (isTvLayout()) 64 else 52), dp(if (isTvLayout()) 42 else 36)).apply { topMargin = dp(5) })
+            card.addView(actions)
+            stationList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
             card.alpha = 0f
-            card.translationY = dp(10).toFloat()
-            card.animate().alpha(1f).translationY(0f).setDuration(260)
-                .setStartDelay(stationList.childCount.coerceAtMost(6) * 35L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            card.translationY = dp(9).toFloat()
+            card.animate().alpha(1f).translationY(0f).setDuration(250)
+                .setStartDelay(stationList.childCount.coerceAtMost(6) * 30L).start()
         }
     }
 
@@ -735,108 +640,75 @@ class MainActivity : android.app.Activity() {
     private fun showStationDialog(index: Int?) {
         val editing = index != null
         val old = if (editing) stations[index!!] else null
-
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-        }
-
-        val name = EditText(this).apply {
-            hint = "Station name"
-            setSingleLine(true)
-            setText(old?.name ?: "")
-        }
-
-        val url = EditText(this).apply {
-            hint = "https://radio-stream-url"
-            setSingleLine(true)
-            setText(old?.url ?: "")
-        }
-
-        box.addView(name)
-        box.addView(url)
-
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        val name = EditText(this).apply { hint = "Station name"; setSingleLine(true); setText(old?.name ?: "") }
+        val url = EditText(this).apply { hint = "HTTP/HTTPS stream URL"; setSingleLine(true); setText(old?.url ?: "") }
+        val artwork = EditText(this).apply { hint = "Artwork image URL (optional)"; setSingleLine(true); setText(old?.artworkUrl ?: "") }
+        box.addView(name); box.addView(url); box.addView(artwork)
         val dialog = AlertDialog.Builder(this)
-            .setTitle(
-                if (editing)
-                    "Edit radio station"
-                else
-                    "Add radio station"
-            )
-            .setView(box)
-            .setNegativeButton("CANCEL", null)
-            .setPositiveButton(
-                if (editing) "SAVE CHANGES" else "ADD STATION",
-                null
-            )
-            .create()
-
+            .setTitle(if (editing) "Edit radio station" else "Add radio station")
+            .setView(box).setNegativeButton("CANCEL", null)
+            .setNeutralButton("TEST STREAM", null)
+            .setPositiveButton(if (editing) "SAVE CHANGES" else "ADD STATION", null).create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener {
-
-                    val n = name.text.toString().trim()
-                    val u = url.text.toString().trim()
-
-                    if (
-                        n.isBlank() ||
-                        !(u.startsWith("https://") ||
-                            u.startsWith("http://"))
-                    ) {
-                        Toast.makeText(
-                            this,
-                            "Enter a station name and valid HTTP/HTTPS URL",
-                            Toast.LENGTH_LONG
-                        ).show()
-
-                        return@setOnClickListener
-                    }
-
-                    val duplicate = stations.indices.any {
-                        it != index && stations[it].url == u
-                    }
-
-                    if (duplicate) {
-                        Toast.makeText(
-                            this,
-                            "This stream URL already exists",
-                            Toast.LENGTH_LONG
-                        ).show()
-
-                        return@setOnClickListener
-                    }
-
-                    if (editing) {
-
-                        val editIndex = index
-                            ?: return@setOnClickListener
-
-                        val wasPlaying =
-                            selected == editIndex &&
-                                controller?.isPlaying == true
-
-                        stations[editIndex].name = n
-                        stations[editIndex].url = u
-
-                        if (selected == editIndex) {
-                            nowPlaying.text = n
-
-                            if (wasPlaying) {
-                                playStation(editIndex)
-                            }
-                        }
-
-                    } else {
-                        stations.add(Station(n, u))
-                        selected = stations.lastIndex
-                    }
-
-                    saveStations()
-                    renderStations()
-                    dialog.dismiss()
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val stream = url.text.toString().trim()
+                if (!(stream.startsWith("https://") || stream.startsWith("http://"))) {
+                    Toast.makeText(this, "Enter a valid HTTP/HTTPS stream URL first", Toast.LENGTH_LONG).show()
+                } else {
+                    Thread {
+                        var result = "Stream test could not connect"
+                        try {
+                            val connection = java.net.URL(stream).openConnection() as java.net.HttpURLConnection
+                            connection.connectTimeout = 7000
+                            connection.readTimeout = 7000
+                            connection.requestMethod = "GET"
+                            connection.connect()
+                            result = if (connection.responseCode in 200..399)
+                                "Stream endpoint responded: HTTP " + connection.responseCode
+                            else "Endpoint responded with HTTP " + connection.responseCode
+                            connection.disconnect()
+                        } catch (e: Exception) { result = "Could not reach stream: " + (e.message ?: "network error") }
+                        runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+                    }.start()
                 }
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val n = name.text.toString().trim()
+                val u = url.text.toString().trim()
+                val art = artwork.text.toString().trim()
+                if (n.isBlank() || !(u.startsWith("https://") || u.startsWith("http://"))) {
+                    Toast.makeText(this, "Enter a station name and valid HTTP/HTTPS URL", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (art.isNotBlank() && !(art.startsWith("https://") || art.startsWith("http://"))) {
+                    Toast.makeText(this, "Artwork URL must use HTTP or HTTPS", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val duplicate = stations.indices.any { it != index && stations[it].url == u }
+                if (duplicate) {
+                    Toast.makeText(this, "This stream URL already exists", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (editing) {
+                    val editIndex = index ?: return@setOnClickListener
+                    val wasPlaying = selected == editIndex && controller?.isPlaying == true
+                    stations[editIndex].name = n
+                    stations[editIndex].url = u
+                    stations[editIndex].artworkUrl = art
+                    if (selected == editIndex) {
+                        nowPlaying.text = n
+                        if (wasPlaying) playStation(editIndex)
+                    }
+                } else {
+                    stations.add(Station(n, u, artworkUrl = art))
+                    selected = stations.lastIndex
+                }
+                saveStations()
+                renderStations()
+                dialog.dismiss()
+            }
         }
-
         dialog.show()
     }
 
@@ -891,7 +763,8 @@ class MainActivity : android.app.Activity() {
                         Station(
                             o.optString("name"),
                             o.optString("url"),
-                            o.optBoolean("favorite")
+                            o.optBoolean("favorite"),
+                            o.optString("artworkUrl", "")
                         )
                     )
                 }
@@ -922,6 +795,7 @@ class MainActivity : android.app.Activity() {
                     .put("name", it.name)
                     .put("url", it.url)
                     .put("favorite", it.favorite)
+                    .put("artworkUrl", it.artworkUrl)
             )
         }
 
