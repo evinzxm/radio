@@ -95,6 +95,183 @@ class MainActivity : android.app.Activity() {
     }
 
     private fun buildUi() {
+        val isTv = packageManager.hasSystemFeature("android.software.leanback") ||
+            resources.configuration.smallestScreenWidthDp >= 900
+        if (isTv) buildTvUi() else buildPhoneUi()
+    }
+
+    private fun buildTvUi() {
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(42), dp(30), dp(42), dp(30))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(34, 18, 52), Color.rgb(14, 11, 23), Color.rgb(8, 7, 14))
+            )
+        }
+        root = screen
+
+        val leftScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(0, 0, dp(24), dp(12))
+        }
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        leftScroll.addView(left)
+        screen.addView(leftScroll, LinearLayout.LayoutParams(0, -1, 0.43f))
+
+        val rightScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(dp(20), 0, 0, dp(12))
+        }
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        rightScroll.addView(right)
+        screen.addView(rightScroll, LinearLayout.LayoutParams(0, -1, 0.57f))
+        setContentView(screen)
+
+        val brandRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val mark = textView("♫", 34f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            background = gradientRounded(
+                intArrayOf(Color.rgb(196, 116, 255), Color.rgb(94, 42, 153)), 22
+            )
+            setPadding(dp(17), dp(13), dp(17), dp(13))
+        }
+        brandRow.addView(mark)
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, 0, 0)
+        }
+        brand.addView(textView("RADIO", 31f, text, true).apply { letterSpacing = 0.12f })
+        brand.addView(textView("INTERNET MUSIC  •  LIVE STREAMS", 12f, muted, true).apply {
+            letterSpacing = 0.08f
+            setPadding(0, dp(4), 0, 0)
+        })
+        brandRow.addView(brand)
+        left.addView(brandRow)
+        left.addView(textView("Your stations. Your soundtrack. Anywhere.", 17f, muted, false).apply {
+            setPadding(0, dp(18), 0, dp(28))
+        })
+
+        val playerPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(28), dp(28), dp(28), dp(26))
+            background = gradientRounded(
+                intArrayOf(Color.rgb(117, 54, 165), Color.rgb(54, 32, 77), Color.rgb(25, 19, 37)), 30
+            )
+            elevation = dp(12).toFloat()
+        }
+        playerPanel.addView(textView("♫   NOW PLAYING", 15f, Color.rgb(230, 202, 255), true).apply {
+            letterSpacing = 0.12f
+        })
+        nowPlaying = textView("Choose your vibe", 34f, text, true).apply {
+            maxLines = 2
+            setPadding(0, dp(22), 0, dp(12))
+        }
+        playerPanel.addView(nowPlaying)
+        status = textView("●  READY WHEN YOU ARE", 14f, Color.rgb(225, 202, 246), true).apply {
+            background = rounded(Color.rgb(45, 31, 59), 30)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        playerPanel.addView(status)
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(28), 0, 0)
+        }
+        val mainControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val previous = actionButton("⏮  PREVIOUS") { changeStation(-1) }
+        playButton = actionButton("▶  PLAY") { togglePlayback() }
+        val next = actionButton("NEXT  ⏭") { changeStation(1) }
+        listOf(previous, playButton, next).forEach { b ->
+            mainControls.addView(b, LinearLayout.LayoutParams(0, dp(66), 1f).apply {
+                marginEnd = dp(9)
+            })
+        }
+        controls.addView(mainControls)
+        val stop = actionButton("■  STOP") {
+            controller?.stop()
+            status.text = "STOPPED"
+            playButton.text = "▶  PLAY"
+        }
+        controls.addView(stop, LinearLayout.LayoutParams(-1, dp(58)).apply {
+            topMargin = dp(12)
+        })
+        playerPanel.addView(controls)
+        left.addView(playerPanel)
+
+        left.addView(textView("QUICK GUIDE", 14f, Color.rgb(214, 180, 245), true).apply {
+            letterSpacing = 0.12f
+            setPadding(0, dp(28), 0, dp(10))
+        })
+        left.addView(textView("Use the remote to browse stations. Press OK to play, and use the player controls to switch or stop streams.", 15f, muted, false).apply {
+            setPadding(0, 0, dp(16), dp(12))
+        })
+
+        val stationHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(18))
+        }
+        stationHeader.addView(textView("YOUR STATIONS", 23f, text, true).apply {
+            letterSpacing = 0.08f
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        stationHeader.addView(actionButton(if (favoritesOnly) "♥  SHOW ALL" else "♡  FAVOURITES") {
+            favoritesOnly = !favoritesOnly
+            renderStations()
+        }, LinearLayout.LayoutParams(-2, dp(58)))
+        right.addView(stationHeader)
+
+        search = EditText(this).apply {
+            hint = "Search stations..."
+            setSingleLine(true)
+            textSize = 20f
+            setTextColor(this@MainActivity.text)
+            setHintTextColor(muted)
+            background = rounded(Color.rgb(27, 23, 39), 17)
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            isFocusable = true
+            isFocusableInTouchMode = true
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    renderStations()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+        }
+        right.addView(search, LinearLayout.LayoutParams(-1, dp(64)))
+        stationList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(18), 0, 0)
+        }
+        right.addView(stationList)
+        right.addView(textView("MANAGE YOUR COLLECTION", 14f, Color.rgb(214, 180, 245), true).apply {
+            letterSpacing = 0.1f
+            setPadding(0, dp(24), 0, dp(12))
+        })
+        val add = actionButton("＋  ADD RADIO STATION") { showStationDialog(null) }
+        right.addView(add, LinearLayout.LayoutParams(-1, dp(66)))
+        renderStations()
+        left.post { playButton.requestFocus() }
+    }
+
+    private fun buildPhoneUi() {
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
