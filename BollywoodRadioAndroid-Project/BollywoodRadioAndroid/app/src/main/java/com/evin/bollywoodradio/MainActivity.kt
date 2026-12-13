@@ -98,7 +98,10 @@ class MainActivity : android.app.Activity() {
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(bg)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(34, 18, 52), bg, Color.rgb(9, 8, 16))
+            )
         }
 
         root = LinearLayout(this).apply {
@@ -114,7 +117,9 @@ class MainActivity : android.app.Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val brand = textView("♫  RADIO", 23f, text, true)
+        val brand = textView("♫  RADIO", 27f, text, true).apply {
+            letterSpacing = 0.08f
+        }
 
         header.addView(
             brand,
@@ -122,13 +127,16 @@ class MainActivity : android.app.Activity() {
         )
 
         header.addView(
-            textView("● ONLINE", 12f, Color.rgb(94, 230, 168), true)
+            textView("✦  YOUR SOUND", 11f, Color.rgb(213, 180, 255), true).apply {
+                background = rounded(Color.rgb(54, 34, 72), 30)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+            }
         )
 
         root.addView(header)
 
         root.addView(
-            textView("Your personal music station", 13f, muted, false)
+            textView("A little world of music, wherever you are.", 13f, muted, false)
                 .apply {
                     setPadding(0, dp(5), 0, dp(18))
                 }
@@ -137,26 +145,33 @@ class MainActivity : android.app.Activity() {
         val playerPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = rounded(panel, 22)
+            background = gradientRounded(
+                intArrayOf(Color.rgb(92, 45, 128), Color.rgb(42, 27, 62), Color.rgb(28, 22, 40)),
+                24
+            )
+            elevation = dp(8).toFloat()
         }
 
         playerPanel.addView(
-            textView("NOW PLAYING", 12f, purple, true)
+            textView("♫   NOW PLAYING", 12f, Color.rgb(226, 190, 255), true).apply {
+                letterSpacing = 0.12f
+            }
         )
 
         nowPlaying = textView(
-            "Select a radio station",
-            25f,
+            "Choose your vibe",
+            27f,
             text,
             true
         )
 
-        nowPlaying.setPadding(0, dp(9), 0, dp(5))
+        nowPlaying.setPadding(0, dp(12), 0, dp(7))
+        nowPlaying.maxLines = 2
         playerPanel.addView(nowPlaying)
 
         status = textView(
-            "READY • SELECT A STATION",
-            12f,
+            "●  READY WHEN YOU ARE",
+            11f,
             muted,
             false
         )
@@ -166,7 +181,7 @@ class MainActivity : android.app.Activity() {
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(15), 0, dp(4))
+            setPadding(0, dp(20), 0, dp(4))
         }
 
         val previous = actionButton("⏮ PREVIOUS") {
@@ -207,7 +222,9 @@ class MainActivity : android.app.Activity() {
         }
 
         stationHeader.addView(
-            textView("♫  YOUR RADIO STATIONS", 18f, text, true),
+            textView("YOUR COLLECTION", 17f, text, true).apply {
+                letterSpacing = 0.08f
+            },
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
@@ -231,8 +248,9 @@ class MainActivity : android.app.Activity() {
             setTextColor(this@MainActivity.text)
             setHintTextColor(muted)
 
-            background = rounded(panel, 12)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = rounded(Color.rgb(35, 27, 48), 15)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            letterSpacing = 0.02f
 
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(
@@ -715,10 +733,12 @@ class MainActivity : android.app.Activity() {
         // FIX: Explicitly reference the activity's text colour.
         setTextColor(this@MainActivity.text)
 
-        background = rounded(
-            Color.rgb(91, 48, 125),
-            12
+        background = gradientRounded(
+            intArrayOf(Color.rgb(133, 67, 180), Color.rgb(83, 43, 119)),
+            13
         )
+        elevation = dp(3).toFloat()
+        letterSpacing = 0.02f
 
         isFocusable = true
         isFocusableInTouchMode = true
@@ -729,8 +749,9 @@ class MainActivity : android.app.Activity() {
                     Color.rgb(165, 85, 235)
                 else
                     Color.rgb(91, 48, 125),
-                12
+                13
             )
+            v.elevation = dp(if (focused) 8 else 3).toFloat()
 
             v.scaleX = if (focused) 1.04f else 1f
             v.scaleY = if (focused) 1.04f else 1f
@@ -765,6 +786,17 @@ class MainActivity : android.app.Activity() {
         setColor(color)
         cornerRadius = dp(radius).toFloat()
         setStroke(dp(1), Color.rgb(75, 59, 91))
+    }
+
+    private fun gradientRounded(
+        colors: IntArray,
+        radius: Int
+    ): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        colors
+    ).apply {
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), Color.rgb(112, 76, 139))
     }
 
     private fun dp(value: Int): Int =
