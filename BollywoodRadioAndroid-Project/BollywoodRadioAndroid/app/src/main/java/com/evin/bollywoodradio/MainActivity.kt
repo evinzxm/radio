@@ -917,7 +917,7 @@ class MainActivity : android.app.Activity() {
     ): Button = Button(this).apply {
 
         text = label
-        textSize = if (isTvLayout()) 16f else 12f
+        textSize = if (isTvLayout()) 17f * tvScale() else 12f
         minHeight = dp(if (isTvLayout()) 56 else 48)
         minimumHeight = dp(if (isTvLayout()) 56 else 48)
         isAllCaps = false
@@ -936,17 +936,17 @@ class MainActivity : android.app.Activity() {
         isFocusableInTouchMode = true
 
         setOnFocusChangeListener { v, focused ->
-            v.background = rounded(
-                if (focused)
-                    Color.rgb(184, 112, 255)
-                else
-                    Color.rgb(104, 52, 153),
-                15
-            )
-            v.elevation = dp(if (focused) 8 else 3).toFloat()
-
-            v.scaleX = if (focused) 1.04f else 1f
-            v.scaleY = if (focused) 1.04f else 1f
+            v.background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(if (focused) Color.rgb(137, 74, 190) else Color.rgb(104, 52, 153))
+                setStroke(
+                    dp(if (focused) 3 else 1),
+                    if (focused) Color.rgb(244, 220, 255) else Color.rgb(112, 76, 139)
+                )
+            }
+            v.elevation = dp(if (focused) 12 else 3).toFloat()
+            v.scaleX = if (focused) 1.055f else 1f
+            v.scaleY = if (focused) 1.055f else 1f
         }
 
         setOnClickListener {
@@ -962,11 +962,17 @@ class MainActivity : android.app.Activity() {
     ): TextView = TextView(this).apply {
 
         text = value
-        textSize = size
+        // Android renders text as vector glyphs; larger TV typography stays crisp
+        // on 4K panels and scales with the available logical display width.
+        textSize = if (isTvLayout()) size * tvScale() else size
         setTextColor(color)
+        includeFontPadding = false
+        letterSpacing = if (isTvLayout()) 0.015f else 0f
 
         if (bold) {
-            setTypeface(typeface, Typeface.BOLD)
+            setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD))
+        } else {
+            setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
         }
     }
 
@@ -995,8 +1001,16 @@ class MainActivity : android.app.Activity() {
         packageManager.hasSystemFeature("android.software.leanback") ||
             resources.configuration.smallestScreenWidthDp >= 900
 
+    private fun tvScale(): Float {
+        if (!isTvLayout()) return 1f
+        val logicalWidthDp =
+            resources.displayMetrics.widthPixels / resources.displayMetrics.density
+        return (logicalWidthDp / 1280f).coerceIn(1f, 1.45f)
+    }
+
     private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+        (value * resources.displayMetrics.density *
+            if (isTvLayout()) tvScale() else 1f).toInt()
 
     override fun onKeyDown(
         keyCode: Int,
