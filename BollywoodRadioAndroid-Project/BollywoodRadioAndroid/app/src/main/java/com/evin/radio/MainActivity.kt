@@ -23,7 +23,7 @@ import android.widget.LinearLayout
 
 /**
  * RADIO — Neon Noir Android / Google TV host.
- * The complete interface is packaged locally in app/src/main/assets/index.html.
+ * The complete interface is packaged locally in app/src/main/assets/radio.html.
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -97,14 +97,14 @@ class MainActivity : Activity() {
         setContentView(webView, ViewGroup.LayoutParams(-1, -1))
 
         if (assetExists()) {
-            webView.loadUrl("file:///android_asset/RADIO-Neon-Noir-With-67834-Stations%20(1).html")
+            webView.loadUrl("file:///android_asset/radio.html")
         } else {
             showMissingAssetScreen()
         }
     }
 
     private fun assetExists(): Boolean = try {
-        assets.open("RADIO-Neon-Noir-With-67834-Stations (1).html").close()
+        assets.open("radio.html").close()
         true
     } catch (_: Exception) {
         false
