@@ -136,7 +136,7 @@ class MainActivity : android.app.Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), 0, 0, 0)
         }
-        brand.addView(textView("BOLLYWOOD RADIO", 27f, text, true).apply { letterSpacing = .10f })
+        brand.addView(textView("RADIO", 27f, text, true).apply { letterSpacing = .10f })
         brand.addView(textView("YOUR MUSIC. YOUR MOMENT.", 11f, Color.rgb(203, 181, 216), true).apply {
             letterSpacing = .18f
             setPadding(0, dp(4), 0, 0)
@@ -148,7 +148,7 @@ class MainActivity : android.app.Activity() {
         })
         screen.addView(top)
 
-        screen.addView(textView("A world of Bollywood, playing your way.", 17f, muted, false).apply {
+        screen.addView(textView("A world of music, playing your way.", 17f, muted, false).apply {
             setPadding(0, dp(12), 0, dp(22))
         })
 
