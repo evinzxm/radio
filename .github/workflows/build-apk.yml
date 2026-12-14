@@ -29,8 +29,8 @@ jobs:
       - name: Verify packaged RADIO interface
         shell: bash
         run: |
-          test -s BollywoodRadioAndroid-Project/BollywoodRadioAndroid/app/src/main/assets/index.html || {
-            echo "::error::Missing app/src/main/assets/index.html. Add the Neon Noir HTML app before building."
+          test -s 'BollywoodRadioAndroid-Project/BollywoodRadioAndroid/app/src/main/assets/RADIO-Neon-Noir-With-67834-Stations (1).html' || {
+            echo "::error::Missing bundled Neon Noir HTML asset. Check app/src/main/assets/."
             exit 1
           }
 
