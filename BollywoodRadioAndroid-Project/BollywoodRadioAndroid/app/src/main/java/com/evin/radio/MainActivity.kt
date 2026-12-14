@@ -97,14 +97,14 @@ class MainActivity : Activity() {
         setContentView(webView, ViewGroup.LayoutParams(-1, -1))
 
         if (assetExists()) {
-            webView.loadUrl("file:///android_asset/index.html")
+            webView.loadUrl("file:///android_asset/RADIO-Neon-Noir-With-67834-Stations%20(1).html")
         } else {
             showMissingAssetScreen()
         }
     }
 
     private fun assetExists(): Boolean = try {
-        assets.open("index.html").close()
+        assets.open("RADIO-Neon-Noir-With-67834-Stations (1).html").close()
         true
     } catch (_: Exception) {
         false
