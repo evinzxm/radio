@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.evin.bollywoodradio"
+    namespace = "com.evin.radio"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.evin.bollywoodradio"
+        applicationId = "com.evin.radio"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
