@@ -135,10 +135,16 @@ class MainActivity : Activity() {
                             }
                           } catch (e) {}
 
+                          // Reduce the visualizer workload from 40 bars to 24.
+                          try {
+                            if (Array.isArray(bars) && bars.length > 24) bars.length = 24;
+                            if (Array.isArray(barLevels) && barLevels.length > 24) barLevels.length = 24;
+                          } catch (e) {}
+
                           // Defer artwork loading and reduce expensive always-on visual effects.
                           var style = document.createElement('style');
                           style.textContent = [
-                            '.disc{animation:none!important}',
+                            '.disc{animation:none!important}',\n                            '.visual i:nth-child(n+25){display:none!important}',
                             '.player:before{display:none!important;filter:none!important}',
                             '.player,.collection,.dialog{box-shadow:0 8px 28px #0008!important}',
                             '.logo,.station-art{box-shadow:none!important}',
