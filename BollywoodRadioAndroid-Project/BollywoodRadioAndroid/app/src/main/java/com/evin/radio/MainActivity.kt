@@ -177,7 +177,85 @@ class MainActivity : Activity() {
                                 }
                               });
                             });
+
                           }).observe(document.documentElement, {childList:true,subtree:true});
+
+                          // Categorize the bundled station catalogue after the saved library loads.
+                          // Only bundled stations still marked Other are changed; stream URLs,
+                          // artwork, favourites and user-added stations are left intact.
+                          var categoryNames = [
+                            'Bollywood / Hindi','Malayalam','Tamil','Telugu','Kannada','Punjabi',
+                            'English / Pop','Rock / Metal','Electronic / Dance','Jazz / Blues',
+                            'Classical / Instrumental','Country','News / Talk','Sports',
+                            'Religious / Devotional','Podcasts','Other'
+                          ];
+                          function classifyStation(station) {
+                            var value = ((station.name || '') + ' ' + (station.url || '')).toLowerCase();
+                            var has = function (words) { return words.some(function (w) { return value.indexOf(w) !== -1; }); };
+                            if (has(['malayalam','malayali','kerala','keralam','മലയാളം'])) return 'Malayalam';
+                            if (has(['tamil','தமிழ்'])) return 'Tamil';
+                            if (has(['telugu','తెలుగు'])) return 'Telugu';
+                            if (has(['kannada','ಕನ್ನಡ'])) return 'Kannada';
+                            if (has(['punjabi','panjabi','ਪੰਜਾਬੀ'])) return 'Punjabi';
+                            if (has(['bollywood','hindi','हिन्दी','हिंदी','desi'])) return 'Bollywood / Hindi';
+                            if (has(['podcast','podcasts'])) return 'Podcasts';
+                            if (has(['sports','sport','football','soccer','cricket','basketball','espn','fifa'])) return 'Sports';
+                            if (has(['news','headline','current affairs','breaking news','talk radio','talkradio'])) return 'News / Talk';
+                            if (has(['christian','gospel','worship','church','quran','islam','muslim','bible','devotional','bhajan','mantra'])) return 'Religious / Devotional';
+                            if (has(['classical','symphony','orchestra','instrumental','piano','baroque','opera'])) return 'Classical / Instrumental';
+                            if (has(['jazz','blues','smooth jazz','bebop'])) return 'Jazz / Blues';
+                            if (has(['country music','country radio','bluegrass','nashville'])) return 'Country';
+                            if (has(['rock','metal','punk','hardcore','grunge','alternative rock'])) return 'Rock / Metal';
+                            if (has(['edm','electronic','dance','house','techno','trance','disco','rave'])) return 'Electronic / Dance';
+                            if (has(['pop','top 40','hits','chart'])) return 'English / Pop';
+                            return 'Other';
+                          }
+                          var categoryPasses = 0;
+                          var categoryTimer = window.setInterval(function () {
+                            categoryPasses++;
+                            try {
+                              if (!Array.isArray(stations) || !Array.isArray(builtInStations) ||
+                                  typeof render !== 'function') {
+                                if (categoryPasses > 40) window.clearInterval(categoryTimer);
+                                return;
+                              }
+                              var count = document.getElementById('stationCount');
+                              if (!count || count.textContent.trim() !== stations.length + ' stations') {
+                                if (categoryPasses > 40) window.clearInterval(categoryTimer);
+                                return;
+                              }
+                              var byUrl = new Map(builtInStations.map(function (s) { return [s.url, s]; }));
+                              var changed = 0;
+                              stations.forEach(function (station) {
+                                if (!station || !byUrl.has(station.url) || (station.category && station.category !== 'Other')) return;
+                                var category = classifyStation(station);
+                                if (category !== 'Other') {
+                                  station.category = category;
+                                  changed++;
+                                }
+                              });
+                              ['categoryFilter','category'].forEach(function (id) {
+                                var select = document.getElementById(id);
+                                if (!select) return;
+                                var first = select.options[0];
+                                select.innerHTML = '';
+                                if (id === 'categoryFilter') {
+                                  var all = document.createElement('option');
+                                  all.value = ''; all.textContent = 'ALL CATEGORIES'; select.appendChild(all);
+                                }
+                                categoryNames.forEach(function (name) {
+                                  var option = document.createElement('option');
+                                  option.value = name; option.textContent = name; select.appendChild(option);
+                                });
+                                if (id === 'category' && first && first.value && categoryNames.indexOf(first.value) >= 0) select.value = first.value;
+                              });
+                              if (changed > 0 && typeof persist === 'function') persist();
+                              render();
+                              window.clearInterval(categoryTimer);
+                            } catch (e) {
+                              if (categoryPasses > 40) window.clearInterval(categoryTimer);
+                            }
+                          }, 500);
                         })();
                     """.trimIndent(), null)
                 }
