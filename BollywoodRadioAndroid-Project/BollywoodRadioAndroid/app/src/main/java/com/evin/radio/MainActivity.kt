@@ -92,6 +92,89 @@ class MainActivity : Activity() {
                     // Keep local app navigation inside the packaged WebView.
                     return uri.scheme !in listOf("file", "https", "http", "blob", "data")
                 }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    // Apply lightweight rendering and visualizer safeguards to the packaged UI.
+                    view?.evaluateJavascript("""
+                        (function () {
+                          if (window.__radioPerformancePatchApplied) return;
+                          window.__radioPerformancePatchApplied = true;
+
+                          // The original visualizer schedules its next frame before checking
+                          // whether playback is paused. Stop that loop while audio is paused
+                          // and cap active visual updates to approximately 30 FPS.
+                          var nativeRAF = window.requestAnimationFrame.bind(window);
+                          var lastVisualFrame = 0;
+                          window.requestAnimationFrame = function (callback) {
+                            var audio = document.getElementById('audio');
+                            if (audio && audio.paused) return 0;
+                            return nativeRAF(function (timestamp) {
+                              if (timestamp - lastVisualFrame >= 33) {
+                                lastVisualFrame = timestamp;
+                                callback(timestamp);
+                              } else {
+                                window.requestAnimationFrame(callback);
+                              }
+                            });
+                          };
+
+                          // Use a smaller FFT window for lower-cost audio analysis.
+                          try {
+                            var fftDescriptor = Object.getOwnPropertyDescriptor(
+                              AnalyserNode.prototype, 'fftSize'
+                            );
+                            if (fftDescriptor && fftDescriptor.get && fftDescriptor.set) {
+                              Object.defineProperty(AnalyserNode.prototype, 'fftSize', {
+                                configurable: true,
+                                get: function () { return fftDescriptor.get.call(this); },
+                                set: function (value) {
+                                  fftDescriptor.set.call(this, Math.min(value, 1024));
+                                }
+                              });
+                            }
+                          } catch (e) {}
+
+                          // Defer artwork loading and reduce expensive always-on visual effects.
+                          var style = document.createElement('style');
+                          style.textContent = [
+                            '.disc{animation:none!important}',
+                            '.player:before{display:none!important;filter:none!important}',
+                            '.player,.collection,.dialog{box-shadow:0 8px 28px #0008!important}',
+                            '.logo,.station-art{box-shadow:none!important}',
+                            '.visual i,.visual.beat i{box-shadow:none!important;transition:opacity .12s linear}',
+                            '.bottom,.modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+                            '.station{transition:border-color .12s,background .12s!important}',
+                            '.station:hover,.station.active{transform:none!important;box-shadow:none!important}',
+                            '.btn{transition:background-color .12s,border-color .12s!important}',
+                            '.btn:hover,.btn:focus-visible{transform:none!important;filter:none!important}'
+                          ].join('');
+                          (document.head || document.documentElement).appendChild(style);
+
+                          function optimizeImages(root) {
+                            if (!root || !root.querySelectorAll) return;
+                            root.querySelectorAll('img').forEach(function (img) {
+                              img.loading = 'lazy';
+                              img.decoding = 'async';
+                            });
+                          }
+                          optimizeImages(document);
+                          new MutationObserver(function (records) {
+                            records.forEach(function (record) {
+                              record.addedNodes.forEach(function (node) {
+                                if (node.nodeType === 1) {
+                                  if (node.tagName === 'IMG') {
+                                    node.loading = 'lazy';
+                                    node.decoding = 'async';
+                                  }
+                                  optimizeImages(node);
+                                }
+                              });
+                            });
+                          }).observe(document.documentElement, {childList:true,subtree:true});
+                        })();
+                    """.trimIndent(), null)
+                }
             }
         }
         setContentView(webView, ViewGroup.LayoutParams(-1, -1))
