@@ -7,8 +7,8 @@ on:
       - feature/radio-premium-ui
       - feature/neon-noir-google-tv
     paths:
-      - 'BollywoodRadioAndroid-Project/**'
-      - '.github/workflows/build-apk.yml'
+      - "BollywoodRadioAndroid-Project/**"
+      - ".github/workflows/build-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -29,23 +29,20 @@ jobs:
       - name: Verify packaged RADIO interface
         shell: bash
         run: |
-          test -s 'BollywoodRadioAndroid-Project/BollywoodRadioAndroid/app/src/main/assets/RADIO-Neon-Noir-With-67834-Stations (1).html' || {
-            echo "::error::Missing bundled Neon Noir HTML asset. Check app/src/main/assets/."
-            exit 1
-          }
+          test -s "BollywoodRadioAndroid-Project/BollywoodRadioAndroid/app/src/main/assets/RADIO-Neon-Noir-With-67834-Stations (1).html"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Locate Android SDK Manager
         shell: bash
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
           if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK manager not found"
+            echo "::error::Android SDK manager not found"
             exit 1
           fi
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
@@ -54,18 +51,23 @@ jobs:
 
       - name: Accept Android SDK licenses
         shell: bash
-        run: 'yes | "$SDKMANAGER" --licenses || true'
+        run: |
+          yes | "$SDKMANAGER" --licenses || true
 
       - name: Install Android SDK packages
-        run: "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+        shell: bash
+        run: |
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: "8.9"
 
       - name: Build debug APK
-        run: gradle -p BollywoodRadioAndroid-Project/BollywoodRadioAndroid assembleDebug
+        shell: bash
+        run: |
+          gradle -p BollywoodRadioAndroid-Project/BollywoodRadioAndroid assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
