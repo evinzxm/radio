@@ -54,8 +54,7 @@ jobs:
 
       - name: Accept Android SDK licenses
         shell: bash
-        run: |
-          yes | "$SDKMANAGER" --licenses || true
+        run: 'yes | "$SDKMANAGER" --licenses || true'
 
       - name: Install Android SDK packages
         run: "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
